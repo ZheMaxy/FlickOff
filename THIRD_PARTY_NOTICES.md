@@ -1,6 +1,6 @@
 # Third-party components
 
-FlickOff uses Sparkle 2.10.1 for software updates. Sparkle and its bundled
+FlickOff uses Sparkle 2.11.1 for software updates. Sparkle and its bundled
 components retain their own licenses below; the FlickOff noncommercial license
 does not replace these third-party terms.
 

@@ -10,6 +10,10 @@ User-visible changes. The build number is what the menu shows after the version.
   model, macOS version, app version and settings filled in. Nothing is posted until
   you submit it there.
 
+### Changed
+
+- Updates are installed by Sparkle 2.11.1, which brings security fixes.
+
 ## 1.2.0-beta.1 (build 5), 2026-11-04
 
 ### Added

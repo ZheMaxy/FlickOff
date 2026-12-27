@@ -176,7 +176,7 @@ noncommercial license's terms and exceptions.
 
 ## Build and run
 
-Install Xcode or Command Line Tools with **Swift 6.0 or later**. Sparkle 2.10.1
+Install Xcode or Command Line Tools with **Swift 6.0 or later**. Sparkle 2.11.1
 is pinned through Swift Package Manager; the first build downloads it. Its
 licenses are preserved in [third-party notices](THIRD_PARTY_NOTICES.md).
 

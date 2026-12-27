@@ -1,6 +1,6 @@
 # Software update publishing
 
-FlickOff embeds Sparkle 2.10.1. Users can check from the menu. Periodic checks are
+FlickOff embeds Sparkle 2.11.1. Users can check from the menu. Periodic checks are
 on by default and can be turned off. An update found in the background shows on
 the menu bar icon and in the menu; installation uses Sparkle's standard UI. System
 profiling is disabled.
