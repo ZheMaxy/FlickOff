@@ -15,19 +15,62 @@ on:
     # A new runner image can change the private APIs the app depends on, with no commit to trigger a run.
     - cron: '17 6 * * 1'
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: Which jobs to run
+        type: choice
+        options: [all, build, images]
+        default: all
 
 permissions:
   contents: read
 
 # A newer push replaces an older one, but must not cancel a scheduled or manual run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.jobs }}
   cancel-in-progress: true
 
 jobs:
+  # GitHub cancels a job that waits 15 minutes for a Mac, which no setting changes, and mails whoever
+  # started the run. So pushes and the schedule start the Mac jobs from here, in a run of their own,
+  # and start them again if no Mac was free. This job fails only if they do.
+  on-a-mac:
+    if: github.event_name == 'push' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      actions: write
+    steps:
+      - name: Run the Mac jobs, again if no Mac was free
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: ${{ github.event_name == 'schedule' && 'images' || 'build' }}
+        run: |
+          call() { gh api "repos/$GITHUB_REPOSITORY/actions/$1" "${@:2}"; }
+          run=$(call workflows/ci.yml/dispatches -f ref="$GITHUB_REF_NAME" -f "inputs[jobs]=$JOBS" -F return_run_details=true --jq .workflow_run_id)
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+          for attempt in {1..12}; do
+            state=
+            until [[ "$state" == "$attempt completed "* ]]; do
+              sleep 20
+              state=$(call "runs/$run" --jq '"\(.run_attempt) \(.status) \(.conclusion)"' || true)
+            done
+            echo "Attempt $state"
+            [[ "$state" == *" success" ]] && exit 0
+            # A job that never got a Mac has runner 0.
+            failed=$(call "runs/$run/attempts/$attempt/jobs" --jq '[.jobs[] | select((.conclusion | IN("success", "skipped") | not) and .runner_id != 0) | .name] | join(", ")')
+            if [[ -n "$failed" ]]; then
+              echo "::error::Failed on a Mac: $failed"
+              exit 1
+            fi
+            call "runs/$run/rerun-failed-jobs" -X POST --silent
+          done
+          echo "::error::No Mac was free in 12 attempts"
+          exit 1
+
   # Hosted runners have no Touch Bar, so hardware tests stay off; see scripts/preflight.py for those.
   macos:
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'images')
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -57,7 +100,7 @@ jobs:
 
   # The newest runner image, and the same again weekly so an API change shows up without a commit.
   newer-macos:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.jobs != 'build'
     strategy:
       fail-fast: false
       matrix:

@@ -34,7 +34,8 @@ checked.
 Every push runs the tests with the read-only private API contract, the bundle smoke
 check and the installer checks natively on arm64 on `macos-15`. `macos-26` runs the
 tests weekly as well. Selector checks passing on those images say nothing about whether
-writes work there. The result for the latest commit is on its CI status.
+writes work there. If GitHub has no free Mac, CI asks again for about three hours
+before it gives up. The result for the latest commit is on its CI status.
 
 ## Built-application integration
 
