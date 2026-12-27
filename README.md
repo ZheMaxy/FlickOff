@@ -254,6 +254,11 @@ Hardware tests briefly change the Touch Bar and attempt to restore it. They do
 not prove visually that flickering has stopped. See [architecture](docs/ARCHITECTURE.md)
 and [release checks](docs/RELEASING.md). Current results: [validation](docs/TESTING.md).
 
+## Report a problem
+
+Something doesn't work, or you have a question? [Open an issue](https://github.com/ZheMaxy/FlickOff/issues/new/choose)
+on GitHub. See [what to include and what reports contain](docs/TROUBLESHOOTING.md#reporting-problems-and-privacy).
+
 ## License
 
 Free for noncommercial use under **PolyForm Noncommercial 1.0.0**.

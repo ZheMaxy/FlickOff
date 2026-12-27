@@ -2,6 +2,14 @@
 
 User-visible changes. The build number is what the menu shows after the version.
 
+## Unreleased
+
+### Added
+
+- **Report a Problem…** in the menu opens the bug report form on GitHub with the Mac
+  model, macOS version, app version and settings filled in. Nothing is posted until
+  you submit it there.
+
 ## 1.2.0-beta.1 (build 5), 2026-11-04
 
 ### Added

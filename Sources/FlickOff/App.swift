@@ -268,6 +268,8 @@ struct MenuView: View {
             HStack {
                 Button(L("diagnostics.menu")) { perform(.runDiagnostics) }
                     .buttonStyle(.link)
+                Button(L("report.menu")) { NSWorkspace.shared.open(ProblemReport.url(appVersion: appVersion)) }
+                    .buttonStyle(.link)
                 Spacer()
                 Button(L("quit")) { NSApp.terminate(nil) }
                     .keyboardShortcut("q")

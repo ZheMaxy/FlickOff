@@ -82,16 +82,21 @@ If macOS refuses the automatic registration, FlickOff tries again at its next la
 
 ## Reporting problems and privacy
 
-Open an issue with the app version and build from the top of the menu, Mac model,
-OS version, mode and whether higher brightness or Off helped. Review diagnostic
-reports before attaching them. Do not include serial numbers, credentials or
-unrelated system logs.
+[Open an issue](https://github.com/ZheMaxy/FlickOff/issues/new/choose) with the app
+version and build from the top of the menu, Mac model, OS version, mode and whether
+higher brightness or Off helped. Review diagnostic reports before attaching them. Do
+not include serial numbers, credentials or unrelated system logs.
 
 Reports collect the app's mode, level and idle setting, model/chip/OS, selected
 numeric backlight properties, private API method signatures and selected
 brightness values. They exclude the broad
 `StatusInfo` dump and arbitrary registry properties. UUIDs are replaced with
 consistent labels. Nothing uploads automatically: Copy and Save stay local.
+
+Versions after 1.2.0-beta.1 also have **Report a Problem…** in the menu. It opens the
+form in your browser with the Mac model, OS version, app version and settings filled
+in; they are part of the link, so GitHub receives them when the page opens. The issue
+is posted only when you submit it.
 
 
 ## “App Update Required” or a Rosetta warning

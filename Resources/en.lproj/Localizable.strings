@@ -23,6 +23,8 @@
 
 "launchAtLogin" = "Launch at login";
 "quit" = "Quit";
+/* Opens the bug report form on GitHub in the browser */
+"report.menu" = "Report a Problem…";
 
 /* Compatibility problems (launch-time self-test) */
 "error.unsupportedOS" = "This macOS version isn't supported yet.";
