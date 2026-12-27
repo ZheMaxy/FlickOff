@@ -93,10 +93,9 @@ brightness values. They exclude the broad
 `StatusInfo` dump and arbitrary registry properties. UUIDs are replaced with
 consistent labels. Nothing uploads automatically: Copy and Save stay local.
 
-Versions after 1.2.0-beta.1 also have **Report a Problem…** in the menu. It opens the
-form in your browser with the Mac model, OS version, app version and settings filled
-in; they are part of the link, so GitHub receives them when the page opens. The issue
-is posted only when you submit it.
+**Report a Problem…** in the menu, new in 1.2.1, opens the form in your browser with the
+Mac model, OS version, app version and settings filled in; they are part of the link, so
+GitHub receives them when the page opens. The issue is posted only when you submit it.
 
 
 ## “App Update Required” or a Rosetta warning
