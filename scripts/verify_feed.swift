@@ -1,7 +1,11 @@
 // Checks an update feed the way Sparkle does, with only the public key: this runs in CI, where no signing key may go.
 //   swift scripts/verify_feed.swift <feed> <Info.plist> [--archives] [--newer-than <older feed>]
-import CryptoKit
 import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#else
+import FoundationXML
+#endif
 
 func fail(_ message: String) -> Never {
     print("FAIL: \(message)")
@@ -10,6 +14,37 @@ func fail(_ message: String) -> Never {
 
 func ok(_ message: String) {
     print("PASS: \(message)")
+}
+
+/// Runs a tool in a new folder that holds the given files. Returns what it wrote to "output", or nil if it failed.
+func run(_ command: [String], files: [String: Data] = [:]) -> Data? {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("flickoff-feed-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    process.arguments = command
+    process.currentDirectoryURL = folder
+    do {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        for (name, content) in files { try content.write(to: folder.appendingPathComponent(name)) }
+        try process.run()
+    } catch { fail("can't run \(command[0]): \(error)") }
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else { return nil }
+    return FileManager.default.contents(atPath: folder.appendingPathComponent("output").path)
+}
+
+/// Whether the holder of the Ed25519 key signed the data. Only Apple systems have CryptoKit; elsewhere OpenSSL checks the same.
+func isValidSignature(_ signature: Data, for data: Data, key: Data) -> Bool {
+    #if canImport(CryptoKit)
+    guard let key = try? Curve25519.Signing.PublicKey(rawRepresentation: key) else { return false }
+    return key.isValidSignature(signature, for: data)
+    #else
+    // An Ed25519 public key in DER is always this header and the 32 bytes of the key.
+    let header = Data([0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00])
+    return run(["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", "key", "-rawin", "-in", "data",
+                "-sigfile", "signature", "-out", "output"], files: ["key": header + key, "data": data, "signature": signature]) != nil
+    #endif
 }
 
 /// Every Sparkle build number in a feed, newest first, with its enclosure.
@@ -36,8 +71,7 @@ guard arguments.count == 2 else { fail("usage: verify_feed.swift <feed> <Info.pl
 
 guard let feed = FileManager.default.contents(atPath: arguments[0]) else { fail("can't read \(arguments[0])") }
 guard let info = NSDictionary(contentsOfFile: arguments[1]),
-      let keyText = info["SUPublicEDKey"] as? String, let keyData = Data(base64Encoded: keyText),
-      let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData) else { fail("no usable SUPublicEDKey in \(arguments[1])") }
+      let keyText = info["SUPublicEDKey"] as? String, let key = Data(base64Encoded: keyText), key.count == 32 else { fail("no usable SUPublicEDKey in \(arguments[1])") }
 
 // sign_update appends the signature as a comment and signs everything before it.
 let text = String(decoding: feed, as: UTF8.self)
@@ -45,7 +79,7 @@ let pattern = try! NSRegularExpression(pattern: #"<!-- sparkle-signatures:\s+edS
 guard let match = pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
       let signature = Range(match.range(at: 1), in: text).flatMap({ Data(base64Encoded: String(text[$0])) }),
       let length = Range(match.range(at: 2), in: text).flatMap({ Int(text[$0]) }) else { fail("the feed carries no signature") }
-guard length <= feed.count, key.isValidSignature(signature, for: feed.prefix(length)) else { fail("the feed's signature is invalid") }
+guard length <= feed.count, isValidSignature(signature, for: feed.prefix(length), key: key) else { fail("the feed's signature is invalid") }
 ok("the feed is signed by the key the app trusts")
 
 let found = items(in: feed)
@@ -76,14 +110,15 @@ if let olderFeed {
 if checkArchives {
     for entry in found {
         guard let enclosure = entry.enclosure,
-              let address = enclosure.attribute(forName: "url")?.stringValue, let url = URL(string: address),
+              let address = enclosure.attribute(forName: "url")?.stringValue,
               let signatureText = enclosure.attribute(forName: "sparkle:edSignature")?.stringValue,
               let archiveSignature = Data(base64Encoded: signatureText),
               let lengthText = enclosure.attribute(forName: "length")?.stringValue else { fail("build \(entry.build) has an incomplete enclosure") }
         guard address.hasPrefix("https://github.com/ZheMaxy/FlickOff/releases/download/") else { fail("build \(entry.build) points outside this project's releases: \(address)") }
-        guard let archive = try? Data(contentsOf: url) else { fail("can't download \(address)") }
+        // Not URLSession: on Linux it crashes.
+        guard let archive = run(["curl", "-fsSL", "--retry", "3", "-o", "output", address]) else { fail("can't download \(address)") }
         guard String(archive.count) == lengthText else { fail("\(address) is \(archive.count) bytes, the feed says \(lengthText)") }
-        guard key.isValidSignature(archiveSignature, for: archive) else { fail("the signature of \(address) is invalid") }
+        guard isValidSignature(archiveSignature, for: archive, key: key) else { fail("the signature of \(address) is invalid") }
         ok("the archive of build \(entry.build) downloads, and its size and signature match")
     }
 }

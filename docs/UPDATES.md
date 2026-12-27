@@ -29,7 +29,8 @@ app's bundle identifier and signing key stable. Byte changes to the feed require
 re-signing it.
 
 `scripts/verify_feed.swift` checks a feed and its archives with only the public key
-from Info.plist, so it can run anywhere, including CI.
+from Info.plist, so it can run anywhere, including CI. Outside macOS it needs Swift
+and OpenSSL 3; the daily check of the published feed runs on Linux.
 
 The ZIP used for updates contains only FlickOff.app. License and dependency
 notices are embedded in the app's Resources. Extra loose files can interfere
