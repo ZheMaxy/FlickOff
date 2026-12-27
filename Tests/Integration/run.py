@@ -136,7 +136,12 @@ def main():
             if terminate:
                 active.send_signal(signal.SIGTERM)
             else:
-                run(probe, "quit", active.pid)
+                # Auto can look applied before macOS knows the new process as an app that can be asked to quit.
+                end = time.monotonic() + 5
+                while run(probe, "quit", active.pid, check=False).returncode:
+                    if active.poll() is not None or time.monotonic() > end:
+                        raise AssertionError("the app could not be asked to quit")
+                    time.sleep(0.1)
             active.wait(timeout=5)
             if active.returncode != 0:
                 raise AssertionError("App exited with code " + str(active.returncode))
